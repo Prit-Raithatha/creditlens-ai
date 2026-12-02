@@ -11,6 +11,7 @@ TCS, Infosys, HCLTech, Wipro and Tech Mahindra.
 - Forensic scorecard: Beneish M-Score, Montier C-Score, Piotroski F-Score, audit opinion, related-party red flags and optional Benford KS test on transaction-level data
 - Distress suite: Altman Z'' for non-manufacturing/emerging-market firms, Ohlson O, Fulmer H, Springate, Zmijewski and Kaplan-Zingales where inputs are complete
 - Optional OpenAI-generated analyst memo grounded in displayed data
+- Stoxim API connector for annual financials, consolidated-only filtering, field mapping, currency/unit validation and retrieval audit trail
 - Data completeness, source register, upload template and export
 
 ## Deploy / update on Streamlit Community Cloud
@@ -44,6 +45,14 @@ Some models require specific extra inputs:
 - Model cutoffs are reproduced from the course material. They are screening indicators, not validated Indian IT Services default probabilities.
 - Missing inputs suppress a score; no synthetic values are inserted.
 - AI text is optional and must be checked against original statements and model outputs.
+
+## Stoxim financial data API
+
+The app includes an optional Stoxim connector. Add this to Streamlit Community Cloud → App settings → Secrets (never commit the key):
+```toml
+STOXIM_API_KEY = "your-stoxim-api-key"
+```
+The free plan is advertised by Stoxim as 500 requests/day and all seven modules, while the public site advertises three years of financial history. The connector requests annual financials for the five fixed ISINs and imports only records explicitly marked consolidated, with INR currency and a recognised unit. Unspecified basis, currency, or unknown units are excluded. Missing fields remain blank. API data is held in the app session and is not committed to the repository. Check Stoxim's terms before enabling public access: its terms restrict public disclosure of raw API data and use of its data for AI/ML training, fine-tuning, evaluation or validation without written permission. Verify figures against the original exchange filing.
 
 ## AI configuration
 To enable generative commentary, add this to Streamlit Community Cloud → App settings → Secrets:
