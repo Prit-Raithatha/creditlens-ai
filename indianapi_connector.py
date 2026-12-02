@@ -64,13 +64,13 @@ def period_of(row):
     return ""
 
 def fiscal_year(label):
-    m = re.search(r"(?:FY\\s*)?(20\\d{2})\\s*(?:[-/]\\s*(?:FY\\s*)?(\\d{2,4}))?", label, re.I)
+    m = re.search(r"(?:FY\s*)?(20\d{2})\s*(?:[-/]\s*(?:FY\s*)?(\d{2,4}))?", label, re.I)
     if m:
         a, b = m.groups()
         if b:
             return "FY" + str(int(b) if len(b) == 4 else 2000 + int(b))
         return "FY" + a
-    m = re.search(r"(20\\d{2})[-/](\\d{2})[-/](\\d{2})", label)
+    m = re.search(r"(20\d{2})[-/](\d{2})[-/](\d{2})", label)
     if m:
         y, mo, _ = map(int, m.groups())
         return "FY" + str(y + 1 if mo >= 4 else y)
