@@ -11,7 +11,6 @@ TCS, Infosys, HCLTech, Wipro and Tech Mahindra.
 - Forensic scorecard: Beneish M-Score, Montier C-Score, Piotroski F-Score, audit opinion, related-party red flags and optional Benford KS test on transaction-level data
 - Distress suite: Altman Z'' for non-manufacturing/emerging-market firms, Ohlson O, Fulmer H, Springate, Zmijewski and Kaplan-Zingales where inputs are complete
 - Optional OpenAI-generated analyst memo grounded in displayed data
-- Stoxim API connector for annual financials, consolidated-only filtering, field mapping, currency/unit validation and retrieval audit trail
 - Data completeness, source register, upload template and export
 
 ## Deploy / update on Streamlit Community Cloud
