@@ -167,33 +167,33 @@ with st.sidebar:
     upload=st.file_uploader("Upload audited financial panel",type=["csv"])
     st.caption("Consolidated annual data · ₹ crore · no imputation")
     st.markdown("---")
-    st.caption("Stoxim financial data connector")
+    st.caption("IndianAPI financial data connector")
     try:
         indianapi_key = st.secrets.get("INDIANAPI_KEY", "")
     except Exception:
-        stoxim_key = os.getenv("STOXIM_API_KEY", "")
-    if st.button("Fetch five companies from Stoxim", disabled=not bool(stoxim_key), use_container_width=True):
+        indianapi_key = os.getenv("INDIANAPI_KEY", "")
+    if st.button("Fetch five companies from IndianAPI", disabled=not bool(indianapi_key), use_container_width=True):
         imported, audit_rows, remaining = [], [], "Not supplied"
         progress = st.progress(0)
         for idx, company_name in enumerate(COMPANIES):
             try:
-                rows, audits, remaining = fetch_company_financials(company_name, stoxim_key)
+                rows, audits, remaining = fetch_company_financials(company_name, indianapi_key)
                 imported.extend(rows)
                 audit_rows.extend(audits)
             except Exception as exc:
                 audit_rows.append({"company": company_name, "status": f"API error: {exc}"})
             progress.progress((idx + 1) / len(COMPANIES))
-        st.session_state["stoxim_rows"] = imported
-        st.session_state["stoxim_audit"] = audit_rows
-        st.session_state["stoxim_remaining"] = remaining
+        st.session_state["indianapi_rows"] = imported
+        st.session_state["indianapi_audit"] = audit_rows
+        st.session_state["indianapi_remaining"] = remaining
         st.rerun()
-    if not stoxim_key:
-        st.caption("Add STOXIM_API_KEY in Streamlit Cloud → App settings → Secrets.")
+    if not indianapi_key:
+        st.caption("Add INDIANAPI_KEY in Streamlit Cloud → App settings → Secrets.")
 
 try:raw=pd.read_csv(upload) if upload else pd.read_csv(SEED)
 except Exception as e:st.error(f"Could not load data: {e}");st.stop()
-if st.session_state.get("stoxim_rows"):
-    api_panel = pd.DataFrame(st.session_state["stoxim_rows"])
+if st.session_state.get("indianapi_rows"):
+    api_panel = pd.DataFrame(st.session_state["indianapi_rows"])
     raw = pd.concat([raw, api_panel], ignore_index=True, sort=False)
     raw = raw.drop_duplicates(subset=["company", "fiscal_year"], keep="last")
 d=prep(raw)
@@ -327,51 +327,51 @@ elif page=="AI analyst":
         for title,desc in fl:st.warning(f"**{title}** — {desc}")
         if not fl:st.write("No rule trigger from available inputs. This is not a clean bill of health.")
     with st.expander("Evidence passed to AI"):st.json(evidence)
-elif page=="Stoxim API integration":
-    st.markdown("### Stoxim · live financial data connector")
+elif page=="IndianAPI API integration":
+    st.markdown("### IndianAPI · live financial data connector")
     st.caption("Fetch annual financial statements for TCS, Infosys, HCLTech, Wipro and Tech Mahindra.")
-    st.info("First add your Stoxim key under Streamlit Cloud → Manage app → Settings → Secrets. Use the exact key name shown below.")
-    st.code('STOXIM_API_KEY = "your_actual_api_key"', language="toml")
+    st.info("First add your IndianAPI key under Streamlit Cloud → Manage app → Settings → Secrets. Use the exact key name shown below.")
+    st.code('INDIANAPI_KEY = "your_actual_api_key"', language="toml")
     try:
-        stoxim_key = st.secrets.get("STOXIM_API_KEY", "")
+        indianapi_key = st.secrets.get("INDIANAPI_KEY", "")
     except Exception:
-        stoxim_key = os.getenv("STOXIM_API_KEY", "")
-    if stoxim_key:
-        st.success("Stoxim API key detected.")
+        indianapi_key = os.getenv("INDIANAPI_KEY", "")
+    if indianapi_key:
+        st.success("IndianAPI API key detected.")
     else:
-        st.warning("No Stoxim API key detected. Add it to App settings → Secrets, save, and reboot.")
-    if st.button("Fetch financial data for all five companies", type="primary", disabled=not bool(stoxim_key), use_container_width=True):
+        st.warning("No IndianAPI API key detected. Add it to App settings → Secrets, save, and reboot.")
+    if st.button("Fetch financial data for all five companies", type="primary", disabled=not bool(indianapi_key), use_container_width=True):
         imported, audit_rows, remaining = [], [], "Not supplied"
         progress = st.progress(0)
         status = st.empty()
         for idx, company_name in enumerate(COMPANIES):
             status.write(f"Requesting {company_name}…")
             try:
-                rows, audits, remaining = fetch_company_financials(company_name, stoxim_key)
+                rows, audits, remaining = fetch_company_financials(company_name, indianapi_key)
                 imported.extend(rows)
                 audit_rows.extend(audits)
             except Exception as exc:
                 audit_rows.append({"company": company_name, "status": f"API error: {exc}"})
             progress.progress((idx + 1) / len(COMPANIES))
-        st.session_state["stoxim_rows"] = imported
-        st.session_state["stoxim_audit"] = audit_rows
-        st.session_state["stoxim_remaining"] = remaining
+        st.session_state["indianapi_rows"] = imported
+        st.session_state["indianapi_audit"] = audit_rows
+        st.session_state["indianapi_remaining"] = remaining
         status.write("Fetch completed. Review the validation audit below.")
         st.rerun()
     st.markdown("#### Supported companies and identifiers")
     st.dataframe(pd.DataFrame([{"Company": k, "ISIN": v[1]} for k, v in COMPANIES.items()]), use_container_width=True, hide_index=True)
-    if st.session_state.get("stoxim_rows"):
-        api_panel = pd.DataFrame(st.session_state["stoxim_rows"])
+    if st.session_state.get("indianapi_rows"):
+        api_panel = pd.DataFrame(st.session_state["indianapi_rows"])
         st.success(f"Imported {len(api_panel)} consolidated annual company-period rows into this session.")
         display_cols = [c for c in ["company", "fiscal_year", "basis", "source_url", "source_note"] + FIELDS if c in api_panel.columns]
         st.dataframe(api_panel[display_cols], use_container_width=True, hide_index=True)
-        st.download_button("Download mapped CreditLens panel", api_panel.to_csv(index=False).encode("utf-8"), "creditlens_stoxim_mapped.csv", "text/csv")
+        st.download_button("Download mapped CreditLens panel", api_panel.to_csv(index=False).encode("utf-8"), "creditlens_indianapi_mapped.csv", "text/csv")
     else:
         st.info("No live financial records have been fetched in this session yet.")
-    if st.session_state.get("stoxim_audit"):
+    if st.session_state.get("indianapi_audit"):
         st.markdown("#### API source and validation audit")
-        st.dataframe(pd.DataFrame(st.session_state["stoxim_audit"]), use_container_width=True, hide_index=True)
-        st.caption("Remaining requests reported by Stoxim: " + str(st.session_state.get("stoxim_remaining", "Not supplied")))
+        st.dataframe(pd.DataFrame(st.session_state["indianapi_audit"]), use_container_width=True, hide_index=True)
+        st.caption("Remaining requests reported by IndianAPI: " + str(st.session_state.get("indianapi_remaining", "Not supplied")))
     st.warning("The free plan is advertised as 500 requests/day and three years of financial history. Actual company coverage and field availability must be confirmed by a live response. Missing fields remain blank; verify returned values against audited exchange filings.")
 elif page=="Data & audit trail":
     st.metric("Company-year observations",len(d))
