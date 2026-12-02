@@ -1,6 +1,23 @@
-# CreditLens AI — IT Services Credit Intelligence
+# CreditLens AI v2.0 — Corporate Credit Intelligence
 
-A Streamlit dashboard for analysing five Indian IT Services companies: TCS, Infosys, HCLTech, Wipro and Tech Mahindra.
+A Streamlit decision-support application designed for a bank credit analyst assessing Indian IT Services borrowers:
+TCS, Infosys, HCLTech, Wipro and Tech Mahindra.
+
+## What is included
+- Executive borrower cockpit and peer benchmarking
+- Liquidity: current, quick and cash ratios; operating cash-flow ratio; working-capital days; CCC; weighted realisation scenario; maturity ladder; defensive interval; cash burn and runway
+- Cash flow and earnings quality: cash conversion efficiency, Sloan/TATA, balance-sheet and cash-flow accrual matrix, FCF, ROIC/ROIIC and payout/retention
+- Solvency: debt/equity, debt/assets, interest coverage, DSCR, LLCR and the class debt-structuring matrix
+- Forensic scorecard: Beneish M-Score, Montier C-Score, Piotroski F-Score, audit opinion, related-party red flags and optional Benford KS test on transaction-level data
+- Distress suite: Altman Z'' for non-manufacturing/emerging-market firms, Ohlson O, Fulmer H, Springate, Zmijewski and Kaplan-Zingales where inputs are complete
+- Optional OpenAI-generated analyst memo grounded in displayed data
+- Data completeness, source register, upload template and export
+
+## Deploy / update on Streamlit Community Cloud
+The app is already connected to this repository. Streamlit Community Cloud should automatically rebuild after commits. If it does not, open App settings and click Reboot.
+- Repository: `Prit-Raithatha/creditlens-ai`
+- Branch: `main`
+- Main file: `app.py`
 
 ## Run locally
 ```bash
@@ -8,25 +25,32 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy on Streamlit Community Cloud
-1. Visit https://share.streamlit.io/ and sign in with GitHub.
-2. Choose **New app**.
-3. Select repository `Prit-Raithatha/creditlens-ai`, branch `main`, and main file `app.py`.
-4. Click **Deploy**.
+## Data requirements
+The embedded CSV is still a FY2025–FY2026 headline starter panel, not a complete audited FY2021–FY2026 panel. Do not interpret blank metrics as zero. To activate the full model set, populate `data/creditlens_full_data_template.csv` from audited consolidated annual reports and source each row with a URL, reporting basis and source note. Use ₹ crore consistently. For prior-year model indices, include both current and prior-year columns.
 
-## Features
-- Company snapshot and trend charts
-- Peer benchmarking
-- Credit and liquidity ratio framework
-- Earnings-quality screening
-- CSV upload and export
-- Source register and methodology
+Some models require specific extra inputs:
+- **DSCR / LLCR:** forecast CFADS, interest, principal repayment, NPV of forecast CFADS and outstanding debt.
+- **Benford:** a separate transaction-level amount population; annual financial statement aggregates are not suitable.
+- **Beneish / Montier / Piotroski:** two consecutive years of consistent statement inputs.
+- **Ohlson O:** GNP price index, FFO and current/prior PAT.
+- **Fulmer / KZ:** model-specific historical, market and balance-sheet variables.
+- **Real earnings management:** abnormal CFO, production cost and discretionary expense residuals from suitable industry-year regressions.
 
-## Data limitations
-The included dataset is a headline-metric starter panel for FY2025–FY2026, not a complete five-year audited financial panel. Balance-sheet and cash-flow values are intentionally blank where not included. Missing values are not treated as zero. Operating-profit definitions may differ between issuers; read each source note. Verify every value against original filings before formal use. This prototype is not a credit rating or probability-of-default model.
+## Methodology cautions
+- Altman Z'' is used for the IT Services / non-manufacturing universe, not the manufacturing version.
+- The weighted current-ratio scenario uses illustrative realisation weights (cash 100%, receivables 80%, inventory 40%) and lets the analyst change them. These are assumptions, not verified recovery rates.
+- The maturity coverage indicator compares uploaded expected inflows/outflows in 30/90/180-day buckets; it is a practical implementation of time matching, not a quoted standard formula.
+- Montier C-Score is a six-flag count based on the session slide.
+- Model cutoffs are reproduced from the course material. They are screening indicators, not validated Indian IT Services default probabilities.
+- Missing inputs suppress a score; no synthetic values are inserted.
+- AI text is optional and must be checked against original statements and model outputs.
 
-## Upload schema
-Required: `company`, `fiscal_year`, `revenue_cr`, `operating_profit_cr`, `pat_cr`.
-Optional: `cfo_cr`, `capex_cr`, `current_assets_cr`, `current_liabilities_cr`, `total_debt_cr`, `total_equity_cr`, `total_assets_cr`, `interest_expense_cr`, `source_url`, `basis`.
+## AI configuration
+To enable generative commentary, add this to Streamlit Community Cloud → App settings → Secrets:
+```toml
+OPENAI_API_KEY = "your-api-key"
+```
+Do not commit API keys to GitHub.
 
-See `data/source_register.csv` for issuer disclosure links and `DEPLOYMENT_CHECKLIST.md` for the remaining steps.
+## Disclaimer
+CreditLens AI is an academic prototype. It is not a credit rating, calibrated probability-of-default model, legal opinion or automated lending decision. A credit analyst must verify source statements, accounting definitions, model applicability and borrower-specific evidence.
