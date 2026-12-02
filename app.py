@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-from stoxim_connector import COMPANIES, fetch_company_financials
+from indianapi_connector import COMPANIES, fetch_company_financials
 
 st.set_page_config(page_title="CreditLens AI | Corporate Credit",page_icon="◈",layout="wide",initial_sidebar_state="expanded")
 ROOT=Path(__file__).parent
@@ -162,14 +162,14 @@ div[data-testid="stMetric"]{border:1px solid #e5eaf0;border-radius:12px;padding:
 </style>""",unsafe_allow_html=True)
 with st.sidebar:
     st.markdown('<div class="brand">◈ CREDITLENS AI<small>CORPORATE CREDIT INTELLIGENCE</small></div>',unsafe_allow_html=True)
-    page=st.radio("WORKSPACE",["Executive cockpit","Liquidity & working capital","Cash flow & earnings quality","Solvency & debt structuring","Forensic scorecard","Distress models","AI analyst","Data & audit trail","Stoxim API integration"])
+    page=st.radio("WORKSPACE",["Executive cockpit","Liquidity & working capital","Cash flow & earnings quality","Solvency & debt structuring","Forensic scorecard","Distress models","AI analyst","Data & audit trail","IndianAPI API integration"])
     st.divider()
     upload=st.file_uploader("Upload audited financial panel",type=["csv"])
     st.caption("Consolidated annual data · ₹ crore · no imputation")
     st.markdown("---")
     st.caption("Stoxim financial data connector")
     try:
-        stoxim_key = st.secrets.get("STOXIM_API_KEY", "")
+        indianapi_key = st.secrets.get("INDIANAPI_KEY", "")
     except Exception:
         stoxim_key = os.getenv("STOXIM_API_KEY", "")
     if st.button("Fetch five companies from Stoxim", disabled=not bool(stoxim_key), use_container_width=True):
