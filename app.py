@@ -52,8 +52,8 @@ def prep(df):
     z["roe_pct"]=100*z.pat_cr/z.total_equity_cr
     z["asset_turnover"]=z.revenue_cr/z.total_assets_cr
     z["asset_growth_pct"]=100*(z.total_assets_cr/z.prior_total_assets_cr-1)
-    z["prior_current_ratio_calc"]=z.prior_current_assets_cr/z.prior_current_liabilities_cr
-    z["prior_asset_turnover_calc"]=z.prior_revenue_cr/z.prior_total_assets_cr
+    z["prior_current_ratio"]=z.prior_current_ratio.where(z.prior_current_ratio.notna(),z.prior_current_assets_cr/z.prior_current_liabilities_cr)
+    z["prior_asset_turnover"]=z.prior_asset_turnover.where(z.prior_asset_turnover.notna(),z.prior_revenue_cr/z.prior_total_assets_cr)
     z["working_capital_cr"]=z.nwc_cr
     z["cash_burn_monthly"]=z.monthly_cash_outflow_cr-z.monthly_cash_inflow_cr
     z["cash_runway_months"]=(z.cash_cr+z.marketable_securities_cr)/z.cash_burn_monthly.where(z.cash_burn_monthly>0)
