@@ -72,7 +72,7 @@ def beneish(r):
     try:
         dsri=(r.receivables_cr/r.revenue_cr)/(r.prior_receivables_cr/r.prior_revenue_cr)
         gmi=(r.prior_gross_profit_cr/r.prior_revenue_cr)/(r.gross_profit_cr/r.revenue_cr)
-        aqi=(1-(r.current_assets_cr+r.ppe_net_cr+r.securities_cr)/r.total_assets_cr)/(1-(r.prior_current_assets_cr+r.prior_ppe_net_cr+r.securities_cr)/r.prior_total_assets_cr)
+        aqi=(1-(r.current_assets_cr+r.ppe_net_cr+r.securities_cr)/r.total_assets_cr)/(1-(r.prior_current_assets_cr+r.prior_ppe_net_cr+r.prior_securities_cr)/r.prior_total_assets_cr)
         sgi=r.revenue_cr/r.prior_revenue_cr
         depi=(r.prior_depreciation_cr/(r.prior_ppe_net_cr+r.prior_depreciation_cr))/(r.depreciation_cr/(r.ppe_net_cr+r.depreciation_cr))
         sgai=(r.sga_cr/r.revenue_cr)/(r.prior_sga_cr/r.prior_revenue_cr)
