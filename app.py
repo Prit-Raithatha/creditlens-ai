@@ -308,9 +308,11 @@ elif page=="Distress models":
     st.warning("Altman Z″ selected for service/non-manufacturing coverage. Springate, Zmijewski, Fulmer H and Ohlson O are shown only when required inputs exist. Do not average models without validation.")
 elif page=="AI analyst":
     evidence={k:(None if pd.isna(r.get(k,np.nan)) else float(r.get(k))) for k in ["revenue_cr","revenue_growth_pct","operating_margin_pct","pat_cr","pat_growth_pct","current_ratio","quick_ratio","ocf_ratio","cce_pct","sloan_pct","debt_equity","interest_cover","dscr","llcr"]}
-    prompt="Act as a cautious bank credit analyst. Use only supplied evidence. Do not invent data or causes. Separate facts from hypotheses. Provide credit view, strengths, watchpoints, missing documents and recommended next action.
-"+str(evidence)+"
-Alerts: "+str(fl)
+    prompt = (
+        "Act as a cautious bank credit analyst. Use only supplied evidence. Do not invent data or causes. "
+        "Separate facts from hypotheses. Provide credit view, strengths, watchpoints, missing documents and recommended next action.\\n"
+        + str(evidence) + "\\nAlerts: " + str(fl)
+    )
     key=None
     try:key=st.secrets.get("OPENAI_API_KEY")
     except Exception:key=os.getenv("OPENAI_API_KEY")
