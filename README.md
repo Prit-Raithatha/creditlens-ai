@@ -46,13 +46,19 @@ Some models require specific extra inputs:
 - Missing inputs suppress a score; no synthetic values are inserted.
 - AI text is optional and must be checked against original statements and model outputs.
 
-## Stoxim financial data API
+## IndianAPI Free financial data API
 
-The app includes an optional Stoxim connector. Add this to Streamlit Community Cloud → App settings → Secrets (never commit the key):
+The app connects to IndianAPI Free at `https://stock.indianapi.in`, using `GET /stock?name=...` and the `X-Api-Key` header. Add this to Streamlit Community Cloud → App settings → Secrets (never commit the key):
+
 ```toml
-STOXIM_API_KEY = "your-stoxim-api-key"
+INDIANAPI_KEY = "your-indianapi-api-key"
 ```
-The free plan is advertised by Stoxim as 500 requests/day and all seven modules, while the public site advertises three years of financial history. The connector requests annual financials for the five fixed ISINs and imports only records explicitly marked consolidated, with INR currency and a recognised unit. Unspecified basis, currency, or unknown units are excluded. Missing fields remain blank. API data is held in the app session and is not committed to the repository. Check Stoxim's terms before enabling public access: its terms restrict public disclosure of raw API data and use of its data for AI/ML training, fine-tuning, evaluation or validation without written permission. Verify figures against the original exchange filing.
+
+The connector requests TCS, Infosys, HCL Technologies, Wipro and Tech Mahindra individually. It checks returned company identity and only imports annual rows when consolidated basis, INR currency, reporting unit and fiscal period are explicitly identified. Unknown or missing values remain blank; records that fail validation are listed in the audit. No values are inferred or imputed.
+
+IndianAPI documents `/stock` as returning company information and financial statements, including income statement, balance sheet and cash flow. Free/Hobby use `https://stock.indianapi.in`; other plans use different hosts. Credits and rate limits depend on the account dashboard. The app makes five requests when the user clicks Fetch and holds mapped results in the Streamlit session. Verify figures against audited consolidated annual reports before credit decisions.
+
+Documentation: https://indianapi.in/documentation/indian-stock-market
 
 ## AI configuration
 To enable generative commentary, add this to Streamlit Community Cloud → App settings → Secrets:
