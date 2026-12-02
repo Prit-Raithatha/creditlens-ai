@@ -1,0 +1,10 @@
+company,period,source_type,source_url,fields_used,basis,notes
+TCS,FY2025,Audited annual report,https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/ar/annual-report-2024-2025.pdf,Revenue and profit measures,Consolidated,Verify exact statement line items before formal use
+TCS,FY2026,Audited annual report,https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2025-26/ar/annual-report-2025-2026.pdf,Revenue and profit measures,Consolidated,Verify exact statement line items before formal use
+Infosys,FY2025,Annual report,https://www.infosys.com/investors/reports-filings/annual-report/annual/documents/infosys-ar-25.pdf,Revenue operating profit net profit,Consolidated IFRS,Company annual report
+Infosys,FY2026,Financial data sheet,https://www.infosys.com/investors/reports-filings/financials/data-sheet.html,Revenue operating profit net profit,Consolidated IFRS,Company financial data sheet
+HCLTech,FY2025,Annual report,https://www.hcltech.com/sites/default/files/document/open/annual-report/2025-08/Annual-Report-2024-25_0.pdf,Revenue PAT,Consolidated,Operating profit blank pending verification
+HCLTech,FY2026,NSE-filed investor release,https://nsearchives.nseindia.com/corporate/HCLTECH_21042026180629_InvestorRelease.pdf,Revenue EBIT net income,Consolidated,Company investor release
+Wipro,FY2025-FY2026,Annual report Form 20-F,https://www.wipro.com/content/dam/nexus/en/investor/annual-reports/2025-2026/20-f-fy25-26.pdf,Revenue operating income profit attributable to equity holders,Consolidated,INR million values converted to crore
+Tech Mahindra,FY2025,Audited results release,https://www.techmahindra.com/insights/press-releases/techmahindra-q4-fy25-results/,Revenue EBIT PAT,Consolidated,INR million values converted to crore
+Tech Mahindra,FY2026,Audited results release,https://www.techmahindra.com/insights/press-releases/techmahindra-q4-fy26-results/,Revenue EBIT PAT,Consolidated,INR million values converted to crore
