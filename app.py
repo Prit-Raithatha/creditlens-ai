@@ -39,14 +39,21 @@ def prep(df):
     z["fcf_cr"]=z.cfo_cr-z.capex_cr.abs()
     avg_assets=(z.total_assets_cr+z.prior_total_assets_cr)/2
     z["sloan_pct"]=100*(z.pat_cr-z.cfo_cr)/avg_assets
-    z["bs_accrual_pct"]=100*(z.pat_cr-z.cfo_cr)/avg_assets
-    z["cf_accrual_pct"]=100*(z.pat_cr-(z.cfo_cr+z.cfi_cr.abs()))/z.total_assets_cr
+    noa=z.operating_assets_cr-z.operating_liabilities_cr
+    prior_noa=z.prior_operating_assets_cr-z.prior_operating_liabilities_cr
+    avg_noa=(noa+prior_noa)/2
+    z["bs_accrual_pct"]=100*(noa-prior_noa)/avg_noa
+    z["cf_accrual_pct"]=100*(z.pat_cr-(z.cfo_cr+z.cfi_cr.abs()))/avg_noa
+    z["tacr_maturity"]=(z.cash_30d_inflows_cr+z.cash_90d_inflows_cr+z.cash_180d_inflows_cr)/(z.cash_30d_outflows_cr+z.cash_90d_outflows_cr+z.cash_180d_outflows_cr)
     z["debt_equity"]=z.total_debt_cr/z.total_equity_cr
     z["debt_assets"]=z.total_debt_cr/z.total_assets_cr
     z["interest_cover"]=z.operating_profit_cr/z.interest_expense_cr.abs()
     z["roa_pct"]=100*z.pat_cr/z.total_assets_cr
     z["roe_pct"]=100*z.pat_cr/z.total_equity_cr
-    z["asset_turnover"]=z.revenue_cr/z.total_assets_cr\n    z["asset_growth_pct"]=100*(z.total_assets_cr/z.prior_total_assets_cr-1)\n    z["prior_current_ratio_calc"]=z.prior_current_assets_cr/z.prior_current_liabilities_cr\n    z["prior_asset_turnover_calc"]=z.prior_revenue_cr/z.prior_total_assets_cr
+    z["asset_turnover"]=z.revenue_cr/z.total_assets_cr
+    z["asset_growth_pct"]=100*(z.total_assets_cr/z.prior_total_assets_cr-1)
+    z["prior_current_ratio_calc"]=z.prior_current_assets_cr/z.prior_current_liabilities_cr
+    z["prior_asset_turnover_calc"]=z.prior_revenue_cr/z.prior_total_assets_cr
     z["working_capital_cr"]=z.nwc_cr
     z["cash_burn_monthly"]=z.monthly_cash_outflow_cr-z.monthly_cash_inflow_cr
     z["cash_runway_months"]=(z.cash_cr+z.marketable_securities_cr)/z.cash_burn_monthly.where(z.cash_burn_monthly>0)
@@ -192,7 +199,8 @@ elif page=="Liquidity & working capital":
     cw=st.slider("Cash realisation weight (%)",0,100,100);rw=st.slider("Receivables realisation weight (%)",0,100,80);iw=st.slider("Inventory realisation weight (%)",0,100,40)
     w=(n(r,"cash_cr")*cw/100+n(r,"marketable_securities_cr")*cw/100+n(r,"receivables_cr")*rw/100+n(r,"inventory_cr")*iw/100)/n(r,"current_liabilities_cr") if pd.notna(n(r,"current_liabilities_cr")) and n(r,"current_liabilities_cr") else np.nan
     st.metric("Scenario-weighted liquidity coverage",f(w,"x"))
-    st.metric("Time-adjusted maturity coverage",f(r.tacr_maturity,"x"))\n    st.markdown("#### Working capital & cash cycle")
+    st.metric("Time-adjusted maturity coverage",f(r.tacr_maturity,"x"))
+    st.markdown("#### Working capital & cash cycle")
     st.dataframe(pd.DataFrame({"Metric":["DSO","DIO","DPO","CCC = DIO + DSO − DPO","NWC / Sales × 365"],"Value":[r.dso_days,r.dio_days,r.dpo_days,r.ccc_days,r.wc_days],"Unit":["days"]*5}),use_container_width=True,hide_index=True)
     st.dataframe(pd.DataFrame({"Metric":["Monthly cash burn","Cash runway"],"Value":[r.cash_burn_monthly,r.cash_runway_months],"Unit":["₹ cr/month","months"]}),use_container_width=True,hide_index=True)
     st.dataframe(pd.DataFrame({"Horizon":["0–30 days","31–90 days","91–180 days"],"Inflows":[r.cash_30d_inflows_cr,r.cash_90d_inflows_cr,r.cash_180d_inflows_cr],"Outflows":[r.cash_30d_outflows_cr,r.cash_90d_outflows_cr,r.cash_180d_outflows_cr]}),use_container_width=True,hide_index=True)
@@ -264,7 +272,9 @@ elif page=="Distress models":
     st.warning("Altman Z″ selected for service/non-manufacturing coverage. Springate, Zmijewski, Fulmer H and Ohlson O are shown only when required inputs exist. Do not average models without validation.")
 elif page=="AI analyst":
     evidence={k:(None if pd.isna(r.get(k,np.nan)) else float(r.get(k))) for k in ["revenue_cr","revenue_growth_pct","operating_margin_pct","pat_cr","pat_growth_pct","current_ratio","quick_ratio","ocf_ratio","cce_pct","sloan_pct","debt_equity","interest_cover","dscr","llcr"]}
-    prompt="Act as a cautious bank credit analyst. Use only supplied evidence. Do not invent data or causes. Separate facts from hypotheses. Provide credit view, strengths, watchpoints, missing documents and recommended next action.\n"+str(evidence)+"\nAlerts: "+str(fl)
+    prompt="Act as a cautious bank credit analyst. Use only supplied evidence. Do not invent data or causes. Separate facts from hypotheses. Provide credit view, strengths, watchpoints, missing documents and recommended next action.
+"+str(evidence)+"
+Alerts: "+str(fl)
     key=None
     try:key=st.secrets.get("OPENAI_API_KEY")
     except Exception:key=os.getenv("OPENAI_API_KEY")
