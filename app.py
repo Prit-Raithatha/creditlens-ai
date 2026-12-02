@@ -166,8 +166,36 @@ with st.sidebar:
     st.divider()
     upload=st.file_uploader("Upload audited financial panel",type=["csv"])
     st.caption("Consolidated annual data · ₹ crore · no imputation")
+    st.markdown("---")
+    st.caption("Stoxim financial data connector")
+    try:
+        stoxim_key = st.secrets.get("STOXIM_API_KEY", "")
+    except Exception:
+        stoxim_key = os.getenv("STOXIM_API_KEY", "")
+    if st.button("Fetch five companies from Stoxim", disabled=not bool(stoxim_key), use_container_width=True):
+        imported, audit_rows, remaining = [], [], "Not supplied"
+        progress = st.progress(0)
+        for idx, company_name in enumerate(COMPANIES):
+            try:
+                rows, audits, remaining = fetch_company_financials(company_name, stoxim_key)
+                imported.extend(rows)
+                audit_rows.extend(audits)
+            except Exception as exc:
+                audit_rows.append({"company": company_name, "status": f"API error: {exc}"})
+            progress.progress((idx + 1) / len(COMPANIES))
+        st.session_state["stoxim_rows"] = imported
+        st.session_state["stoxim_audit"] = audit_rows
+        st.session_state["stoxim_remaining"] = remaining
+        st.rerun()
+    if not stoxim_key:
+        st.caption("Add STOXIM_API_KEY in Streamlit Cloud → App settings → Secrets.")
+
 try:raw=pd.read_csv(upload) if upload else pd.read_csv(SEED)
 except Exception as e:st.error(f"Could not load data: {e}");st.stop()
+if st.session_state.get("stoxim_rows"):
+    api_panel = pd.DataFrame(st.session_state["stoxim_rows"])
+    raw = pd.concat([raw, api_panel], ignore_index=True, sort=False)
+    raw = raw.drop_duplicates(subset=["company", "fiscal_year"], keep="last")
 d=prep(raw)
 if not {"company","fiscal_year","revenue_cr"}.issubset(d.columns):st.error("Required fields: company, fiscal_year, revenue_cr");st.stop()
 co=sorted(d.company.dropna().unique())
@@ -297,7 +325,26 @@ Alerts: "+str(fl)
         for title,desc in fl:st.warning(f"**{title}** — {desc}")
         if not fl:st.write("No rule trigger from available inputs. This is not a clean bill of health.")
     with st.expander("Evidence passed to AI"):st.json(evidence)
-elif page=="Stoxim API integration":\n    st.markdown("### Stoxim · live financial data connector")\n    st.caption("Five-company annual financials · consolidated basis only · ₹ crore")\n    st.warning("Stoxim currently advertises three years of financial history. It has not been independently verified that all five selected companies are covered. Only records explicitly labelled consolidated and INR with a recognised unit are imported. Verify the original BSE/NSE filing before relying on any figure.")\n    if st.session_state.get("stoxim_rows"):\n        api_panel = pd.DataFrame(st.session_state["stoxim_rows"])\n        st.success(f"Imported {len(api_panel)} consolidated annual company-period rows into this session. They are merged into the analysis panel; no raw API response is persisted to GitHub.")\n        st.dataframe(api_panel[["company","fiscal_year","basis","source_url","source_note"] + [c for c in FIELDS if c in api_panel.columns]], use_container_width=True, hide_index=True)\n        st.download_button("Download mapped CreditLens panel", api_panel.to_csv(index=False).encode("utf-8"), "creditlens_stoxim_mapped.csv", "text/csv")\n    else:\n        st.info("No Stoxim data fetched in this session yet. Add the API key in Streamlit Cloud Secrets, then click Fetch five companies from Stoxim in the sidebar.")\n    if st.session_state.get("stoxim_audit"):\n        st.markdown("#### API source and validation audit")\n        st.dataframe(pd.DataFrame(st.session_state["stoxim_audit"]), use_container_width=True, hide_index=True)\n        st.caption("Remaining requests reported by Stoxim: " + str(st.session_state.get("stoxim_remaining","Not supplied")))\n    st.markdown("#### Supported companies and identifiers")\n    st.dataframe(pd.DataFrame([{"Company":k,"ISIN":v[1]} for k,v in COMPANIES.items()]), use_container_width=True, hide_index=True)\n    st.caption("API coverage is only confirmed when the live key returns a valid company record. The free plan limit is advertised as 500 requests/day.")\nelif page=="Data & audit trail":
+elif page=="Stoxim API integration":
+    st.markdown("### Stoxim · live financial data connector")
+    st.caption("Five-company annual financials · consolidated basis only · ₹ crore")
+    st.warning("Stoxim currently advertises three years of financial history. Coverage of all five selected companies is not yet independently verified. Only records explicitly marked consolidated and INR with a recognised unit are imported. Verify original BSE/NSE filings before relying on any figure.")
+    if st.session_state.get("stoxim_rows"):
+        api_panel = pd.DataFrame(st.session_state["stoxim_rows"])
+        st.success(f"Imported {len(api_panel)} consolidated annual company-period rows into this session. They are merged into the analysis panel; no raw API response is committed to GitHub.")
+        display_cols = [c for c in ["company", "fiscal_year", "basis", "source_url", "source_note"] + FIELDS if c in api_panel.columns]
+        st.dataframe(api_panel[display_cols], use_container_width=True, hide_index=True)
+        st.download_button("Download mapped CreditLens panel", api_panel.to_csv(index=False).encode("utf-8"), "creditlens_stoxim_mapped.csv", "text/csv")
+    else:
+        st.info("No Stoxim data fetched in this session yet. Add the API key in Streamlit Cloud Secrets, then click Fetch five companies from Stoxim in the sidebar.")
+    if st.session_state.get("stoxim_audit"):
+        st.markdown("#### API source and validation audit")
+        st.dataframe(pd.DataFrame(st.session_state["stoxim_audit"]), use_container_width=True, hide_index=True)
+        st.caption("Remaining requests reported by Stoxim: " + str(st.session_state.get("stoxim_remaining", "Not supplied")))
+    st.markdown("#### Supported companies and identifiers")
+    st.dataframe(pd.DataFrame([{"Company": k, "ISIN": v[1]} for k, v in COMPANIES.items()]), use_container_width=True, hide_index=True)
+    st.caption("The advertised free-plan limit is 500 requests/day. Live company coverage is only confirmed after a successful response.")
+elif page=="Data & audit trail":
     st.metric("Company-year observations",len(d))
     comp=pd.DataFrame({"Field":FIELDS,"Populated rows":[int(d[k].notna().sum()) for k in FIELDS],"Coverage %":[round(d[k].notna().mean()*100,1) for k in FIELDS]})
     st.dataframe(comp,use_container_width=True,hide_index=True)
