@@ -66,15 +66,15 @@ def period_of(row):
 def fiscal_year(label):
     """Normalise annual labels without mistaking ISO dates for FY ranges."""
     value = str(label).strip()
-    date_match = re.search(r"^(20\\d{2})[-/](\\d{1,2})[-/](\\d{1,2})$", value)
+    date_match = re.search(r"^(20\d{2})[-/](\d{1,2})[-/](\d{1,2})$", value)
     if date_match:
         year, month, _day = map(int, date_match.groups())
         return "FY" + str(year + 1 if month >= 4 else year)
-    range_match = re.search(r"(?:FY\\s*)?(20\\d{2})\\s*[-/]\\s*(?:FY\\s*)?(\\d{2}|20\\d{2})", value, re.I)
+    range_match = re.search(r"(?:FY\s*)?(20\d{2})\s*[-/]\s*(?:FY\s*)?(\d{2}|20\d{2})", value, re.I)
     if range_match:
         _start, end = range_match.groups()
         return "FY" + (end if len(end) == 4 else str(2000 + int(end)))
-    year_match = re.search(r"(?:FY\\s*)?(20\\d{2})", value, re.I)
+    year_match = re.search(r"(?:FY\s*)?(20\d{2})", value, re.I)
     return "FY" + year_match.group(1) if year_match else ""
 
 def find_value(row, aliases):
