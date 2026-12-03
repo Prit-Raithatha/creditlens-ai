@@ -181,11 +181,12 @@ with st.sidebar:
                 imported.extend(rows)
                 audit_rows.extend(audits)
             except Exception as exc:
-                audit_rows.append({"company": company_name, "status": f"API error: {exc}"})
+                audit_rows.append({"company": company_name, "status": f"API request failed: {type(exc).__name__}: {str(exc)[:220]}"})
             progress.progress((idx + 1) / len(COMPANIES))
         st.session_state["indianapi_rows"] = imported
         st.session_state["indianapi_audit"] = audit_rows
         st.session_state["indianapi_remaining"] = remaining
+        st.session_state["indianapi_last_fetch_utc"] = pd.Timestamp.utcnow().isoformat()
         st.rerun()
     if not indianapi_key:
         st.caption("Add INDIANAPI_KEY in Streamlit Cloud → App settings → Secrets.")
@@ -351,11 +352,12 @@ elif page=="IndianAPI API integration":
                 imported.extend(rows)
                 audit_rows.extend(audits)
             except Exception as exc:
-                audit_rows.append({"company": company_name, "status": f"API error: {exc}"})
+                audit_rows.append({"company": company_name, "status": f"API request failed: {type(exc).__name__}: {str(exc)[:220]}"})
             progress.progress((idx + 1) / len(COMPANIES))
         st.session_state["indianapi_rows"] = imported
         st.session_state["indianapi_audit"] = audit_rows
         st.session_state["indianapi_remaining"] = remaining
+        st.session_state["indianapi_last_fetch_utc"] = pd.Timestamp.utcnow().isoformat()
         status.write("Fetch completed. Review the validation audit below.")
         st.rerun()
     st.markdown("#### Supported companies and identifiers")
@@ -363,6 +365,7 @@ elif page=="IndianAPI API integration":
     if st.session_state.get("indianapi_rows"):
         api_panel = pd.DataFrame(st.session_state["indianapi_rows"])
         st.success(f"Imported {len(api_panel)} consolidated annual company-period rows into this session.")
+        st.caption("Last fetch (UTC): " + str(st.session_state.get("indianapi_last_fetch_utc", "Not recorded")))
         display_cols = [c for c in ["company", "fiscal_year", "basis", "source_url", "source_note"] + FIELDS if c in api_panel.columns]
         st.dataframe(api_panel[display_cols], use_container_width=True, hide_index=True)
         st.download_button("Download mapped CreditLens panel", api_panel.to_csv(index=False).encode("utf-8"), "creditlens_indianapi_mapped.csv", "text/csv")
@@ -383,4 +386,4 @@ elif page=="Data & audit trail":
     st.download_button("Download calculated panel",d.to_csv(index=False).encode(),file_name="creditlens_calculated_panel.csv",mime="text/csv")
     st.markdown("#### Required evidence")
     st.write("Annual reports and audited consolidated statements; notes on receivables, contract assets, provisions, related parties, contingent liabilities, debt maturity, auditor qualifications and cash flow. Benford requires transaction-level data. DSCR/LLCR require forward CFADS and debt service. REM residuals require industry-year regressions.")
-st.divider();st.caption("CreditLens AI v2.0 | Academic decision-support prototype | Not a credit rating, calibrated PD or automated lending approval.")
+st.divider();st.caption("CreditLens AI v2.1 | IndianAPI connector update | Academic decision-support prototype | Not a credit rating, calibrated PD or automated lending approval.")
