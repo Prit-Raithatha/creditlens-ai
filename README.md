@@ -13,11 +13,14 @@ TCS, Infosys, HCLTech, Wipro and Tech Mahindra.
 - Optional OpenAI-generated analyst memo grounded in displayed data
 - Data completeness, source register, upload template and export
 
-## Deploy / update on Streamlit Community Cloud
-The app is already connected to this repository. Streamlit Community Cloud should automatically rebuild after commits. If it does not, open App settings and click Reboot.
-- Repository: `Prit-Raithatha/creditlens-ai`
-- Branch: `main`
-- Main file: `app.py`
+## Deploy on Streamlit Community Cloud
+The repository is prepared for deployment, but deployment is not confirmed yet. The deployment checklist is in `DEPLOYMENT_CHECKLIST.md`.
+
+1. Sign in at https://share.streamlit.io/ using the GitHub account that can access this repository.
+2. Select **Create app** (or **Deploy an app**).
+3. Choose repository `Prit-Raithatha/creditlens-ai`, branch `main`, and main file path `app.py`.
+4. In **Advanced settings → Secrets**, add the secrets you intend to use (examples below). Never commit API keys to GitHub.
+5. Click **Deploy** and wait for the build to finish. If an app already exists, use its App settings to check the repository/branch/file path and reboot after commits.
 
 ## Run locally
 ```bash
@@ -46,7 +49,6 @@ Some models require specific extra inputs:
 - AI text is optional and must be checked against original statements and model outputs.
 
 ## IndianAPI Free financial data API
-
 The app connects to IndianAPI Free at `https://stock.indianapi.in`, using `GET /stock?name=...` and the `X-Api-Key` header. Add this to Streamlit Community Cloud → App settings → Secrets (never commit the key):
 
 ```toml
@@ -61,9 +63,11 @@ Documentation: https://indianapi.in/documentation/indian-stock-market
 
 ## AI configuration
 To enable generative commentary, add this to Streamlit Community Cloud → App settings → Secrets:
+
 ```toml
 OPENAI_API_KEY = "your-api-key"
 ```
+
 Do not commit API keys to GitHub.
 
 ## Disclaimer
