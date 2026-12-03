@@ -64,17 +64,18 @@ def period_of(row):
     return ""
 
 def fiscal_year(label):
-    m = re.search(r"(?:FY\s*)?(20\d{2})\s*(?:[-/]\s*(?:FY\s*)?(\d{2,4}))?", label, re.I)
-    if m:
-        a, b = m.groups()
-        if b:
-            return "FY" + str(int(b) if len(b) == 4 else 2000 + int(b))
-        return "FY" + a
-    m = re.search(r"(20\d{2})[-/](\d{2})[-/](\d{2})", label)
-    if m:
-        y, mo, _ = map(int, m.groups())
-        return "FY" + str(y + 1 if mo >= 4 else y)
-    return ""
+    """Normalise annual labels without mistaking ISO dates for FY ranges."""
+    value = str(label).strip()
+    date_match = re.search(r"^(20\\d{2})[-/](\\d{1,2})[-/](\\d{1,2})$", value)
+    if date_match:
+        year, month, _day = map(int, date_match.groups())
+        return "FY" + str(year + 1 if month >= 4 else year)
+    range_match = re.search(r"(?:FY\\s*)?(20\\d{2})\\s*[-/]\\s*(?:FY\\s*)?(\\d{2}|20\\d{2})", value, re.I)
+    if range_match:
+        _start, end = range_match.groups()
+        return "FY" + (end if len(end) == 4 else str(2000 + int(end)))
+    year_match = re.search(r"(?:FY\\s*)?(20\\d{2})", value, re.I)
+    return "FY" + year_match.group(1) if year_match else ""
 
 def find_value(row, aliases):
     if not isinstance(row, dict):
@@ -100,22 +101,31 @@ def metadata(root, row, keys):
     return ""
 
 def crore(value, unit):
+    """Convert only explicitly recognised INR reporting units to ₹ crore."""
     u = norm(unit)
-    if u in {"crore", "crores", "cr"}: return value
-    if u in {"lakh", "lakhs"}: return value / 100
-    if u in {"million", "mn"}: return value / 10
-    if u in {"billion", "bn"}: return value * 100
-    if u in {"rupees", "inr", "absolute", "ones", "rs"}: return value / 10_000_000
+    if u in {"crore", "crores", "cr", "inrcrore", "inrcrores", "rupeecrore"}:
+        return value
+    if u in {"lakh", "lakhs", "inrlakh", "inrlakhs"}:
+        return value / 100
+    if u in {"million", "mn", "inrmillion", "inrmn"}:
+        return value / 10
+    if u in {"billion", "bn", "inrbillion", "inrbn"}:
+        return value * 100
+    if u in {"rupees", "inr", "absolute", "ones", "rs", "inrrupees"}:
+        return value / 10_000_000
     return None
+
 
 def fetch_company_financials(company_key, api_key, timeout=30):
     if company_key not in COMPANIES:
         raise ValueError("Unsupported company selection.")
     name, symbol = COMPANIES[company_key]
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise ValueError("IndianAPI key is missing. Add INDIANAPI_KEY in Streamlit secrets.")
     response = requests.get(
         BASE_URL + "/stock",
         params={"name": name},
-        headers={"X-Api-Key": api_key, "Accept": "application/json"},
+        headers={"X-Api-Key": api_key.strip(), "Accept": "application/json"},
         timeout=timeout,
     )
     if response.status_code >= 400:
@@ -150,10 +160,16 @@ def fetch_company_financials(company_key, api_key, timeout=30):
         if not unit:
             audit.append({"company": company_key, "period": period, "status": "Excluded — reporting unit not explicit"})
             continue
-        row = {field: (crore(v, unit) if v is not None else None) for field, aliases in ALIASES.items() if (v := find_value(item, aliases)) is not None}
-        for field in ALIASES:
-            row.setdefault(field, None)
+        row = {}
+        unsupported_unit_fields = []
+        for field, aliases in ALIASES.items():
+            raw_value = find_value(item, aliases)
+            converted = crore(raw_value, unit) if raw_value is not None else None
+            row[field] = converted
+            if raw_value is not None and converted is None:
+                unsupported_unit_fields.append(field)
         if not any(v is not None for v in row.values()):
+            audit.append({"company": company_key, "period": period, "status": "Excluded — no supported financial fields or reporting unit", "unit": unit, "path": ".".join(path)})
             continue
         if fy in seen:
             audit.append({"company": company_key, "period": period, "status": "Excluded — duplicate fiscal year"})
@@ -163,8 +179,10 @@ def fetch_company_financials(company_key, api_key, timeout=30):
         row.update({"company": company_key, "fiscal_year": fy, "basis": "Consolidated", "source_url": source,
                     "source_note": f"IndianAPI /stock; {company_returned}; {period}; retrieved {retrieved}; {currency}; {unit}"})
         rows.append(row)
-        audit.append({"company": company_key, "period": period, "status": "Imported", "basis_returned": basis,
-                      "currency": currency, "unit": unit, "mapped_fields": sum(v is not None for v in row.values() if isinstance(v, (int, float))),
+        audit.append({"company": company_key, "period": period, "status": "Imported" if not unsupported_unit_fields else "Imported with unsupported fields left blank",
+                      "basis_returned": basis, "currency": currency, "unit": unit,
+                      "mapped_fields": sum(v is not None for v in row.values()),
+                      "unsupported_unit_fields": ", ".join(unsupported_unit_fields),
                       "retrieved_utc": retrieved, "source_url": source})
     if not audit:
         audit.append({"company": company_key, "status": "No recognisable annual statement rows found; no data imported."})
